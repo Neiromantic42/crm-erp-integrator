@@ -127,7 +127,7 @@ def build():
     for i, r in enumerate(recs):
         for c in r["ph"] | r["em"]:
             owners.setdefault(c, set()).add(i)
-    shared = {c for c, s in owners.items() if len(s) >= SHARED_MIN}
+    cands = {c for c, s in owners.items() if len(s) >= SHARED_MIN}
 
     # Union-Find
     parent = list(range(len(recs)))
@@ -138,12 +138,26 @@ def build():
             x = parent[x]
         return x
 
+    def union_all(idx):
+        idx = list(idx)
+        for j in idx[1:]:
+            parent[find(j)] = find(idx[0])
+
+    # 1) обычные контакты (у 1-2 записей) объединяют сразу
     for c, s in owners.items():
-        if c in shared:
-            continue
-        s = list(s)
-        for j in s[1:]:
-            parent[find(j)] = find(s[0])
+        if c not in cands:
+            union_all(s)
+
+    # 2) кандидат служебный, только если связывает >=3 РАЗНЫХ клиентов
+    shared = set(cands)
+    changed = True
+    while changed:
+        changed = False
+        for c in sorted(shared):
+            if len({find(i) for i in owners[c]}) < SHARED_MIN:
+                union_all(owners[c])
+                shared.discard(c)
+                changed = True
 
     groups = {}
     for i in range(len(recs)):
