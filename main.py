@@ -178,6 +178,7 @@ def build():
         })
     # if MIN_AMOUNT is not None: ... (применять ПОСЛЕ расчёта duplicates_merged)
     merged = len(recs) - len(clients)
+    clients = [c for c in clients if c["amount"] >= 200]
     clients.sort(key=lambda c: (c["phones"] + c["emails"] + [c["name"] or ""]))
 
     data = {"clients": clients, "stats": {
